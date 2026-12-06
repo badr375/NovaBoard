@@ -115,6 +115,19 @@ android {
     }
 }
 
+// NovaBoard CI: name each test as it runs (to find hangs), cap the task's runtime,
+// and skip XLinkTest, which checks upstream web links over the network (not used offline).
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("started", "passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    timeout.set(java.time.Duration.ofMinutes(20))
+    if (name == "testRunTestsUnitTest") {
+        filter { excludeTestsMatching("helium314.keyboard.XLinkTest") }
+    }
+}
+
 dependencies {
     // androidx
     implementation("androidx.core:core-ktx:1.17.0") // 1.18.0 requires minSdk 23
