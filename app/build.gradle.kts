@@ -1,3 +1,4 @@
+import java.time.Duration
 import com.android.build.api.variant.ApplicationVariant
 
 plugins {
@@ -122,7 +123,7 @@ tasks.withType<Test>().configureEach {
         events("started", "passed", "skipped", "failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
-    timeout.set(java.time.Duration.ofMinutes(20))
+    timeout.set(Duration.ofMinutes(20))
     if (name == "testRunTestsUnitTest") {
         filter { excludeTestsMatching("helium314.keyboard.XLinkTest") }
     }
