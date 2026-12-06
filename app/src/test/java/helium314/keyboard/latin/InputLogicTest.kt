@@ -77,6 +77,8 @@ class InputLogicTest {
     private val cursor get() = ShadowInputMethodService.cursor
     private var currentInputType get() = ShadowInputMethodService.currentInputType
         set(value) { ShadowInputMethodService.currentInputType = value }
+    private var currentImeOptions get() = ShadowInputMethodService.currentImeOptions
+        set(value) { ShadowInputMethodService.currentImeOptions = value }
 
     init {
         ShadowLog.setupLogging()
@@ -723,6 +725,94 @@ class InputLogicTest {
 
     // ------- helper functions ---------
 
+    // ---- Privacy: nothing typed in password/PIN fields or in incognito mode is learned (independent review request) ----
+    // Learning means adding to the user history dictionary, recorded by ShadowFacilitator2.lastAddedWord.
+
+    /** Types, picks a suggestion, glide types and enters an emoji: every way a word can reach user history. */
+    private fun typeEverySortOfWord() {
+        chainInput("hello ")
+        pickSuggestion("secret")
+        pressSpace()
+        gestureType("glided")
+        pressSpace()
+        input("🤗")
+        pressSpace()
+    }
+
+    /** Gesture typing as the keyboard does it: start batch input, then receive the recognized word. */
+    private fun gestureType(word: String) {
+        inputLogic.onStartBatchInput(settingsValues, KeyboardSwitcher.getInstance(), latinIME.mHandler)
+        handleMessages()
+        glideTypingInput(word)
+        handleMessages()
+    }
+
+    /** Space key without input()'s text checks, which assume auto-spacing that password fields don't do. */
+    private fun pressSpace() {
+        latinIME.onEvent(Event.createEventForCodePointFromUnknownSource(Constants.CODE_SPACE))
+        handleMessages()
+        checkConnectionConsistency()
+    }
+
+    @Test fun `normal text field learns words (control for the privacy tests)`() {
+        typeEverySortOfWord()
+        // proves the privacy tests below aren't passing only because nothing is ever learned
+        assertEquals("🤗", lastAddedWord)
+        reset()
+        chainInput("hello ")
+        assertEquals("hello", lastAddedWord)
+    }
+
+    @Test fun `password fields never learn`() {
+        val passwordTypes = mapOf(
+            "text password" to (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD),
+            "web password" to (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD),
+            "visible password" to (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD),
+        )
+        for ((name, type) in passwordTypes) {
+            reset()
+            setInputType(type)
+            assert(settingsValues.mInputAttributes.mIsPasswordField) { "$name not detected as password field" }
+            assert(settingsValues.mIncognitoModeEnabled) { "$name must turn on incognito mode" }
+            typeEverySortOfWord()
+            assertEquals("", lastAddedWord, "$name learned a word")
+        }
+    }
+
+    @Test fun `PIN field never learns`() {
+        // A PIN field is not a text field: InputAttributes returns early for it, so check it separately.
+        setInputType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+        assert(settingsValues.mInputAttributes.mIsPasswordField) { "PIN field not detected as password field" }
+        assert(settingsValues.mIncognitoModeEnabled) { "PIN field must turn on incognito mode" }
+        chainInput("1234 ")
+        gestureType("5678")
+        pressSpace()
+        assertEquals("", lastAddedWord)
+    }
+
+    @Test fun `always incognito setting never learns`() {
+        latinIME.prefs().edit { putBoolean(Settings.PREF_ALWAYS_INCOGNITO_MODE, true) }
+        setText("") // reload settings for the field
+        assert(settingsValues.mIncognitoModeEnabled)
+        typeEverySortOfWord()
+        assertEquals("", lastAddedWord)
+
+        // switching incognito off again learns again (proves the setting is what stopped learning)
+        latinIME.prefs().edit { putBoolean(Settings.PREF_ALWAYS_INCOGNITO_MODE, false) }
+        setText("")
+        chainInput("hello ")
+        assertEquals("hello", lastAddedWord)
+    }
+
+    @Test fun `app requesting no personalized learning is respected`() {
+        currentImeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        setText("")
+        assert(settingsValues.mInputAttributes.mNoLearning)
+        assert(settingsValues.mIncognitoModeEnabled)
+        typeEverySortOfWord()
+        assertEquals("", lastAddedWord)
+    }
+
     // should be called before every test, so the same state is guaranteed
     @BeforeTest
     fun reset() {
@@ -801,7 +891,7 @@ class InputLogicTest {
         ei.inputType = currentInputType
         ei.initialSelStart = start
         ei.initialSelEnd = end
-        // imeOptions should not matter
+        ei.imeOptions = currentImeOptions
 
         // adjust text in inputConnection first, otherwise fixLyingCursorPosition will move cursor
         // to the end of the text
@@ -849,6 +939,7 @@ class InputLogicTest {
         // restarting is false, so this is seen as a new text field
         val ei = EditorInfo()
         ei.inputType = currentInputType
+        ei.imeOptions = currentImeOptions
         latinIME.mHandler.onStartInput(ei, false)
         latinIME.mHandler.onStartInputView(ei, false)
         handleMessages() // this is important so the composing span is set correctly
