@@ -64,7 +64,10 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Unit tests
-        run: ./gradlew --no-daemon testRunTestsUnitTest
+        run: |
+          # diagnostics: if tests still run after 10 minutes, print thread dumps of the test JVMs
+          ( sleep 600; for p in $(pgrep -f GradleWorkerMain); do echo "::group::thread dump $p"; "$JAVA_HOME/bin/jcmd" "$p" Thread.print || true; echo "::endgroup::"; done ) &
+          ./gradlew --no-daemon testRunTestsUnitTest
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
