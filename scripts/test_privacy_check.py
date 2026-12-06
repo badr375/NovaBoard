@@ -91,6 +91,18 @@ class SourceTests(unittest.TestCase):
         errors = FakeRepo(sources={"java/C.kt": "import java.net.URI\nimport java.net.URLDecoder\n"}).run()
         self.assertEqual(errors, [])
 
+    def test_share_intent_caught(self):
+        errors = FakeRepo(sources={"java/E.kt": "val i = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uri)\n"}).run()
+        self.assertTrue(any("Share / e-mail intents" in e for e in errors))
+
+    def test_mail_intent_caught(self):
+        errors = FakeRepo(sources={"java/F.kt": "val i = Intent(Intent.ACTION_SENDTO, Uri.parse(\"mailto:x@example.org\"))\n"}).run()
+        self.assertTrue(any("Share / e-mail intents" in e for e in errors))
+
+    def test_ime_action_send_is_fine(self):
+        errors = FakeRepo(sources={"java/G.kt": "EditorInfo.IME_ACTION_SEND -> R.string.label_send_key\n"}).run()
+        self.assertEqual(errors, [])
+
     def test_comments_ignored(self):
         errors = FakeRepo(sources={"java/D.kt": "// java.net.URL is not used here\n"}).run()
         self.assertEqual(errors, [])

@@ -3,6 +3,7 @@ package helium314.keyboard.latin
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import helium314.keyboard.compat.isDeviceLocked
 import helium314.keyboard.compat.isUserLocked
@@ -716,9 +717,21 @@ private object AppUpgrade {
                 }
             }
         }
+        removeGestureDataLeftovers(context, prefs)
         upgradeToolbarPrefs(prefs)
         LayoutUtilsCustom.onLayoutFileChanged() // just to be sure
         prefs.edit { putInt(Settings.PREF_VERSION_CODE, BuildConfig.VERSION_CODE) }
+    }
+
+    /**
+     * NovaBoard removed gesture data gathering (N03). Delete what it may have left behind: its settings
+     * (word and app exclusion lists among them) and the export folder. The database table is dropped in
+     * [helium314.keyboard.latin.database.Database]. Safe to run repeatedly.
+     */
+    private fun removeGestureDataLeftovers(context: Context, prefs: SharedPreferences) {
+        val keys = prefs.all.keys.filter { it.startsWith("gesture_data_") }
+        if (keys.isNotEmpty()) prefs.edit { keys.forEach { remove(it) } }
+        File(context.filesDir, "gesture_data").deleteRecursively()
     }
 
     // old variant for old folder structure
