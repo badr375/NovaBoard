@@ -20,7 +20,7 @@ The audit found **three privacy issues that conflict with NovaBoard's rules** ("
 |---|---|---|---|
 | 1 | `android:allowBackup="true"` with no backup rules. Android Auto Backup can copy learned-word dictionaries, clipboard history and settings to the user's Google cloud backup. Device-to-device transfer (e.g. Samsung Smart Switch) is also allowed. | **High** | N02 |
 | 2 | An opt-in **gesture data gathering** feature (NLNet research project) stores typed words with gesture traces in a local database and offers to e-mail them to the upstream author. Upstream labels it temporary ("remove … end of 2026 latest"). | **High** (conflicts with "no keystroke logging" even though it's opt-in) | N03 |
-| 3 | Typed text can reach the log: `RichInputConnection.java:751` logs the committed text **unconditionally** (`Log.w`) when a consistency check fails. When the user enables *debug mode* in settings, more `Log` calls print words and n-gram context. The custom `Log` object keeps up to 12,000 lines **in memory** that the user can export. | **Medium–High** | N04 |
+| 3 | Typed text can reach the log: `RichInputConnection.java:751` logs the committed text **unconditionally** (`Log.w`) when a consistency check fails. When the user enables *debug mode* in settings, more `Log` calls print words and n-gram context. The custom `Log` object keeps up to 12,000 lines **in memory** that the user can export. Crash reports also embed the last 100 log lines and are written to the app's external files folder. | **Medium–High** | N04 |
 
 Other findings are about fitness for the goal (glass rendering, S24 build, test coverage) and supply-chain hygiene. They're listed below.
 
@@ -79,7 +79,7 @@ Findings:
 |---|---|---|
 | Cloud backup / device transfer | `allowBackup="true"`, no `dataExtractionRules`/`fullBackupContent`. On Android 12+ cloud backup and D2D transfer include app files and DBs. The app already has a manual, local, user-driven backup in settings, so we can turn system backup off without losing a feature. | N02 |
 | Gesture data gathering | `latin/utils/GestureDataGathering.kt`, `GestureDataDao.kt`, `settings/screens/gesturedata/*`, `GestureFileProvider`. Opt-in; skips password, e-mail and no-learning fields and incognito mode, and needs the glide library. Stores words with traces in a local DB; shares by e-mail intent to a hard-coded (obfuscated) address. Still a word log, so it conflicts with NovaBoard's rules. | N03 |
-| Typed text in logs | `RichInputConnection.java:751` (unconditional); debug-mode-gated logs in `InputLogic`, `Suggest`, the spell checker and the dictionaries; in-memory log buffer of 12k lines, exportable. | N04 |
+| Typed text in logs | `RichInputConnection.java:751` (unconditional); debug-mode-gated logs in `InputLogic`, `Suggest`, the spell checker and the dictionaries; in-memory log buffer of 12k lines, exportable. Crash reports (`DebugFlags.kt`) write the last 100 log lines to external app storage. | N04 |
 | Contacts and app names | `READ_CONTACTS` (runtime, opt-in) feeds a contacts dictionary. `<queries><intent><action android:name="*"/>` gives near-total package visibility (used to detect other IMEs and app names for suggestions). Local only, but broader than needed. | N05 |
 | User-supplied native library | `System.load` of a user-imported closed-source `.so`, checked against a SHA-256. Can't be audited; runs inside the IME process with access to every keystroke. | N06 |
 
