@@ -74,5 +74,20 @@
     ".cpp",
     ".h",
     ".hpp"
-  ]
+  ],
+  "backup": {
+    "_comment": "N02: system backup and device transfer must stay off; every storage domain is excluded.",
+    "manifest": "app/src/main/AndroidManifest.xml",
+    "required_excluded_domains": [
+      "root",
+      "file",
+      "database",
+      "sharedpref",
+      "external",
+      "device_root",
+      "device_file",
+      "device_database",
+      "device_sharedpref"
+    ]
+  }
 }
