@@ -158,6 +158,23 @@ class AaptParsingTests(unittest.TestCase):
         self.assertEqual(problems, [])
 
 
+class ApplicationIdTests(unittest.TestCase):
+    """N01: built APKs must use NovaBoard's own package name."""
+
+    def test_package_name_parsed(self):
+        self.assertEqual(pc.apk_package("package: io.github.badr375.novaboard\nuses-permission: name='android.permission.VIBRATE'\n"),
+                         "io.github.badr375.novaboard")
+
+    def test_policy_lists_release_and_debug_ids(self):
+        ids = pc.Policy.load(POLICY).application_ids
+        self.assertIn("io.github.badr375.novaboard", ids)
+        self.assertIn("io.github.badr375.novaboard.debug", ids)
+        self.assertNotIn("helium314.keyboard", ids)
+
+    def test_missing_package_line_gives_none(self):
+        self.assertIsNone(pc.apk_package("uses-permission: name='android.permission.VIBRATE'\n"))
+
+
 class DependencyFailClosedTests(unittest.TestCase):
     def run_deps(self, text):
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
