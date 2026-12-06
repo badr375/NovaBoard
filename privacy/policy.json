@@ -61,7 +61,8 @@
     "Android DownloadManager": "\\bandroid\\.app\\.DownloadManager\\b",
     "HTTP client libraries": "\\b(okhttp3|retrofit2|io\\.ktor|com\\.android\\.volley)\\b",
     "Native sockets (C/C++)": "#\\s*include\\s*<(sys/socket\\.h|netinet/in\\.h|netdb\\.h|curl/curl\\.h)>",
-    "java.net wildcard import": "\\bimport\\s+java\\.net\\.\\*"
+    "java.net wildcard import": "\\bimport\\s+java\\.net\\.\\*",
+    "Share / e-mail intents (data leaves via another app, N03)": "\\bACTION_(SEND|SENDTO|SEND_MULTIPLE)\\b|\\bEXTRA_EMAIL\\b|mailto:"
   },
   "source_roots": [
     "app/src/main"
