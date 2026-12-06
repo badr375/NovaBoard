@@ -7,7 +7,8 @@ analytics, or a permission that is not explicitly allowed in
 privacy/policy.json.
 
 Modes:
-  source                 scan manifests and source files (no build needed)
+  source                 scan manifests, build files and source files, including
+                         typed text reaching log calls (no build needed)
   apk <file.apk>...      check the merged permissions of built APKs (needs aapt2)
   deps <file>...         scan `gradlew dependencies` output for forbidden libraries
 
@@ -41,6 +42,8 @@ class Policy:
     forbidden_source: dict[str, re.Pattern]
     source_roots: list[str]
     source_extensions: tuple[str, ...]
+    log_sensitive: re.Pattern | None = None
+    native_flag_files: dict[str, list[str]] = field(default_factory=dict)
 
     @staticmethod
     def load(path: Path) -> "Policy":
@@ -53,6 +56,8 @@ class Policy:
             forbidden_source={k: re.compile(v) for k, v in data["forbidden_source_patterns"].items()},
             source_roots=data["source_roots"],
             source_extensions=tuple(data["source_extensions"]),
+            log_sensitive=_sensitive_pattern(data.get("log_privacy", {}).get("sensitive_identifiers", [])),
+            native_flag_files=data.get("log_privacy", {}).get("native_debug_flags", {}),
         )
 
     def permission_problem(self, perm: str) -> str | None:
@@ -61,6 +66,14 @@ class Policy:
         if perm in self.allowed or any(p.search(perm) for p in self.allowed_patterns):
             return None
         return f"permission {perm} is not in privacy/policy.json allowed_permissions"
+
+
+def _sensitive_pattern(names: list[str]) -> re.Pattern | None:
+    if not names:
+        return None
+    # A name followed by .length/.size/null check only reveals a size, not the text.
+    harmless = r"(?!\s*(?:\.length\b|\.length\(\)|\.size\b|\.size\(\)|\.isEmpty|\.isNullOrEmpty|==\s*null|!=\s*null))"
+    return re.compile(r"\b(" + "|".join(re.escape(n) for n in names) + r")\b" + harmless)
 
 
 @dataclass
@@ -141,6 +154,106 @@ def check_sources(policy: Policy, report: Report, root: Path) -> None:
                         if pattern.search(code):
                             report.error(f"{path.relative_to(root)}:{no}: {label}: {line.strip()[:160]}")
     report.note(f"scanned {scanned} source files for networking APIs")
+
+
+LOG_CALL = re.compile(r"\b(?:android\.util\.)?Log\.(?:v|d|i|w|e|wtf)\s*\(")
+
+
+def _log_statement(lines: list[str], start: int, col: int) -> str:
+    """The log call from `col` on, continued over following lines until its parentheses close."""
+    text = lines[start][col:]
+    end = start
+    while True:
+        depth, quote, escaped = 0, None, False
+        for ch in text:
+            if quote:
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                elif ch == quote:
+                    quote = None
+            elif ch in "\"'":
+                quote = ch
+            elif ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+        if depth <= 0 or end - start >= 10 or end + 1 >= len(lines):
+            return text
+        end += 1
+        text += "\n" + lines[end]
+
+
+def _log_expressions(stmt: str) -> str:
+    """Code of a log call without string literal text, but with Kotlin $name and ${...} templates kept."""
+    out, i, n = [], 0, len(stmt)
+    while i < n:
+        ch = stmt[i]
+        if ch == '"':
+            i += 1
+            while i < n and stmt[i] != '"':
+                if stmt[i] == "\\":
+                    i += 2
+                    continue
+                if stmt[i] == "$" and i + 1 < n:
+                    if stmt[i + 1] == "{":
+                        depth, k = 1, i + 2
+                        while k < n and depth:
+                            depth += {"{": 1, "}": -1}.get(stmt[k], 0)
+                            k += 1
+                        out.append(" " + stmt[i + 2:k - 1] + " ")
+                        i = k
+                        continue
+                    m = re.match(r"\$([A-Za-z_]\w*)", stmt[i:])
+                    if m:
+                        out.append(" " + m.group(1) + " ")
+                        i += len(m.group(0))
+                        continue
+                i += 1
+            i += 1
+            out.append(" ")
+        else:
+            out.append(ch)
+            i += 1
+    code = re.sub(r"//[^\n]*", "", "".join(out))
+    # drop the tag argument: Log.x(TAG, ...)
+    return re.sub(r"^[\w.]*Log\.\w+\s*\(\s*[^,]*,", "", code, count=1)
+
+
+def check_log_calls(policy: Policy, report: Report, root: Path) -> None:
+    """Typed text must never reach a log call (N04): the in-app log can be exported, logcat can be read
+    by bug reports. Matches variables and calls that hold typed text; logging their length is fine."""
+    if policy.log_sensitive is None:
+        report.error("privacy/policy.json has no log_privacy.sensitive_identifiers")
+        return
+    checked = 0
+    for src_root in policy.source_roots:
+        for dirpath, _, files in os.walk(root / src_root):
+            for name in files:
+                if not name.endswith((".java", ".kt")):
+                    continue
+                path = Path(dirpath) / name
+                lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+                for no, line in enumerate(lines):
+                    m = LOG_CALL.search(line)
+                    if not m or not strip_line_comment(line):
+                        continue
+                    checked += 1
+                    hit = policy.log_sensitive.search(_log_expressions(_log_statement(lines, no, m.start())))
+                    if hit:
+                        report.error(f"{path.relative_to(root)}:{no + 1}: typed text in log call "
+                                     f"({hit.group(1)}); log its length instead: {line.strip()[:140]}")
+    for rel, required in policy.native_flag_files.items():
+        path = root / rel
+        if not path.is_file():
+            report.error(f"{rel} not found: cannot check native debug logging flags")
+            continue
+        present = {l.strip() for l in path.read_text(encoding="utf-8").splitlines()}
+        for req in required:
+            if req not in present:
+                report.error(f"{rel}: expected `{req}` (native debug logging prints words)")
+    report.note(f"checked {checked} log calls for typed text")
 
 
 def check_build_files(policy: Policy, report: Report, root: Path) -> None:
@@ -264,6 +377,7 @@ def main(argv: list[str]) -> int:
         check_manifests(policy, report, root)
         check_build_files(policy, report, root)
         check_sources(policy, report, root)
+        check_log_calls(policy, report, root)
     elif args.mode == "apk":
         check_apks(policy, report, args.apks)
     else:

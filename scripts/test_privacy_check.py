@@ -28,7 +28,7 @@ def perm(name, tag="uses-permission"):
 
 
 class FakeRepo:
-    def __init__(self, perms=(), sources=None, gradle=""):
+    def __init__(self, perms=(), sources=None, gradle="", android_mk="FLAG_DBG ?= false\nFLAG_DO_PROFILE ?= false\n"):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         main = self.root / "app/src/main"
@@ -39,6 +39,9 @@ class FakeRepo:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(textwrap.dedent(text))
         (self.root / "app/build.gradle.kts").write_text(gradle)
+        if android_mk is not None:
+            (main / "jni").mkdir(exist_ok=True)
+            (main / "jni/Android.mk").write_text(android_mk)
 
     def run(self):
         policy = pc.Policy.load(POLICY)
@@ -46,6 +49,7 @@ class FakeRepo:
         pc.check_manifests(policy, report, self.root)
         pc.check_build_files(policy, report, self.root)
         pc.check_sources(policy, report, self.root)
+        pc.check_log_calls(policy, report, self.root)
         self.tmp.cleanup()
         return report.errors
 
@@ -106,6 +110,48 @@ class SourceTests(unittest.TestCase):
     def test_comments_ignored(self):
         errors = FakeRepo(sources={"java/D.kt": "// java.net.URL is not used here\n"}).run()
         self.assertEqual(errors, [])
+
+
+class LogPrivacyTests(unittest.TestCase):
+    """N04: typed text must never reach a log call."""
+
+    def typed_text_errors(self, code, name="java/L.kt"):
+        return [e for e in FakeRepo(sources={name: code}).run() if "typed text in log call" in e]
+
+    def test_kotlin_template_with_word_caught(self):
+        self.assertTrue(self.typed_text_errors('Log.d(TAG, "picked $word")\n'))
+
+    def test_kotlin_template_expression_caught(self):
+        self.assertTrue(self.typed_text_errors('Log.d(TAG, "first ${first.word} (${first.score})")\n'))
+
+    def test_java_concatenation_caught(self):
+        self.assertTrue(self.typed_text_errors('Log.w(TAG, "did set " + text + " ok");\n', "java/L.java"))
+
+    def test_multi_line_call_caught(self):
+        code = 'Log.e(TAG, "Cannot update counter. "\n        + " context: " + ngramContext);\n'
+        self.assertTrue(self.typed_text_errors(code, "java/L.java"))
+
+    def test_input_connection_read_caught(self):
+        code = 'Log.i(TAG, "got " + mIC.getTextBeforeCursor(5, 0));\n'
+        self.assertTrue(self.typed_text_errors(code, "java/L.java"))
+
+    def test_length_is_fine(self):
+        code = 'Log.d(TAG, "committing " + text.length() + " characters");\nLog.d(TAG, "${word.length} chars")\n'
+        self.assertEqual(self.typed_text_errors(code, "java/L.kt"), [])
+
+    def test_word_inside_message_literal_is_fine(self):
+        self.assertEqual(self.typed_text_errors('Log.d(TAG, "setting composing text of length 3")\n'), [])
+
+    def test_commented_out_call_ignored(self):
+        self.assertEqual(self.typed_text_errors('// Log.d(TAG, "picked $word")\n'), [])
+
+    def test_native_debug_flag_enabled_caught(self):
+        errors = FakeRepo(android_mk="FLAG_DBG ?= true\nFLAG_DO_PROFILE ?= false\n").run()
+        self.assertTrue(any("FLAG_DBG ?= false" in e for e in errors))
+
+    def test_missing_native_makefile_fails_closed(self):
+        errors = FakeRepo(android_mk=None).run()
+        self.assertTrue(any("Android.mk not found" in e for e in errors))
 
 
 class DependencyTests(unittest.TestCase):

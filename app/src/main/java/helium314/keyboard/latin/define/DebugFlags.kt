@@ -12,7 +12,6 @@ import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.utils.DeviceProtectedUtils
-import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
 import java.io.File
 import java.io.PrintWriter
@@ -55,9 +54,7 @@ Device: ${Build.BRAND} ${Build.DEVICE}, Android ${Build.VERSION.RELEASE}
 Locale: ${Locale.getDefault()}
 Stack trace:
 $stackTrace
-Last log:
-${Log.getLog(100).joinToString("\n")}
-""")
+""") // NovaBoard: no log lines in crash reports, they are files that get shared (N04)
         // On Android a default handler always exists. Without one (JVM unit tests) the old `!!` threw an NPE out of
         // the handler, which killed the coroutine worker before its job completed and hung App.onCreate's runBlocking.
         defaultUncaughtExceptionHandler?.uncaughtException(t, e) ?: e.printStackTrace()
