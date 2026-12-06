@@ -116,11 +116,12 @@ android {
     }
 }
 
-// NovaBoard CI: name each test as it runs (to find hangs), cap the task's runtime,
+// NovaBoard CI: name each test as it runs (to find hangs), show stderr, cap the task's runtime,
 // and skip XLinkTest, which checks upstream web links over the network (not used offline).
 tasks.withType<Test>().configureEach {
     testLogging {
-        events("started", "passed", "skipped", "failed")
+        // standard_error surfaces exceptions printed by background threads (e.g. coroutine crashes), see N11
+        events("started", "passed", "skipped", "failed", "standard_error")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
     timeout.set(Duration.ofMinutes(20))

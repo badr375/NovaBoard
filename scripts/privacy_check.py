@@ -144,7 +144,9 @@ def check_sources(policy: Policy, report: Report, root: Path) -> None:
 
 
 def check_build_files(policy: Policy, report: Report, root: Path) -> None:
-    files = [p for p in root.rglob("*.gradle*") if ".gradle/" not in str(p) and "/build/" not in str(p)]
+    skip = {".gradle", "build", ".git", ".idea", ".kotlin"}
+    files = [p for p in root.rglob("*.gradle*")
+             if p.is_file() and not skip.intersection(p.relative_to(root).parts[:-1]) and p.name != ".gradle"]
     files += list(root.glob("gradle/*.toml"))
     for f in files:
         text = f.read_text(encoding="utf-8", errors="replace")
@@ -163,6 +165,22 @@ _PERM_LINE = re.compile(r"^\s*uses-permission(?:-sdk-23|-sdk-m)?:\s*(?:name=)?'(
 def parse_aapt_permissions(output: str) -> list[str]:
     """Parse `aapt2 dump permissions` or `aapt2 dump badging` output."""
     return [m.group(1) for line in output.splitlines() if (m := _PERM_LINE.match(line))]
+
+
+def analyze_aapt_output(output: str) -> tuple[list[str], list[str]]:
+    """Return (permissions, problems). Fails closed: output we can't fully
+    understand is a problem, never a pass."""
+    problems = []
+    if not any(line.startswith("package:") for line in output.splitlines()):
+        problems.append("aapt2 output has no 'package:' line; can't trust the permission list")
+    for line in output.splitlines():
+        if line.lstrip().startswith("uses-permission") and not _PERM_LINE.match(line):
+            problems.append(f"unrecognised aapt2 permission line: {line.strip()[:200]}")
+    perms = parse_aapt_permissions(output)
+    if not perms:
+        # NovaBoard always declares permissions (e.g. VIBRATE), so an empty list means parsing failed
+        problems.append("no permissions parsed from the APK; refusing to pass an empty result")
+    return perms, problems
 
 
 def find_aapt2() -> str | None:
@@ -189,7 +207,9 @@ def check_apks(policy: Policy, report: Report, apks: list[str]) -> None:
         if out.returncode != 0:
             report.error(f"aapt2 failed on {apk}: {out.stderr.strip()[:300]}")
             continue
-        perms = parse_aapt_permissions(out.stdout)
+        perms, problems = analyze_aapt_output(out.stdout)
+        for problem in problems:
+            report.error(f"{os.path.basename(apk)}: {problem}")
         for perm in perms:
             problem = policy.permission_problem(perm)
             if problem:
@@ -200,11 +220,17 @@ def check_apks(policy: Policy, report: Report, apks: list[str]) -> None:
 # ---------- resolved dependencies ----------
 
 def check_deps(policy: Policy, report: Report, files: list[str]) -> None:
+    """Scan `gradlew :app:dependencies --configuration <variant>RuntimeClasspath` output.
+    Fails closed on empty files, empty configurations and output with no dependency lines."""
+    if not files:
+        report.error("no dependency report given")
     for f in files:
         text = Path(f).read_text(encoding="utf-8", errors="replace")
-        if "--- " not in text and "\\--- " not in text:
-            report.error(f"{f} does not look like `gradlew dependencies` output")
+        if not text.strip():
+            report.error(f"{f} is empty")
             continue
+        if "No dependencies" in text:
+            report.error(f"{f}: a configuration reports 'No dependencies'; wrong configuration name?")
         count = 0
         for line in text.splitlines():
             if "--- " not in line:
@@ -213,6 +239,9 @@ def check_deps(policy: Policy, report: Report, files: list[str]) -> None:
             for pattern in policy.forbidden_deps:
                 if pattern.search(line):
                     report.error(f"{f}: forbidden resolved dependency: {line.strip()}")
+        if count == 0:
+            report.error(f"{f} has no resolved dependency lines; does not look like `gradlew dependencies` output")
+            continue
         report.note(f"{f}: checked {count} resolved dependency lines")
 
 

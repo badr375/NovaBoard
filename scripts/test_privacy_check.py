@@ -125,6 +125,50 @@ class AaptParsingTests(unittest.TestCase):
             "helium314.keyboard.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
         ])
 
+    def test_empty_aapt_output_fails_closed(self):
+        perms, problems = pc.analyze_aapt_output("")
+        self.assertEqual(perms, [])
+        self.assertTrue(any("no 'package:' line" in p for p in problems))
+        self.assertTrue(any("no permissions parsed" in p for p in problems))
+
+    def test_package_without_permissions_fails_closed(self):
+        _, problems = pc.analyze_aapt_output("package: io.github.badr375.novaboard\n")
+        self.assertTrue(any("no permissions parsed" in p for p in problems))
+
+    def test_unknown_permission_line_format_fails_closed(self):
+        out = "package: x\nuses-permission: name='android.permission.VIBRATE'\nuses-permission: android.permission.INTERNET\n"
+        perms, problems = pc.analyze_aapt_output(out)
+        self.assertEqual(perms, ["android.permission.VIBRATE"])
+        self.assertTrue(any("unrecognised" in p for p in problems))
+
+    def test_normal_aapt_output_has_no_problems(self):
+        _, problems = pc.analyze_aapt_output("package: x\nuses-permission: name='android.permission.VIBRATE'\n")
+        self.assertEqual(problems, [])
+
+
+class DependencyFailClosedTests(unittest.TestCase):
+    def run_deps(self, text):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+            f.write(text)
+        report = pc.Report()
+        pc.check_deps(pc.Policy.load(POLICY), report, [f.name])
+        Path(f.name).unlink()
+        return report.errors
+
+    def test_empty_report_fails(self):
+        self.assertTrue(self.run_deps(""))
+
+    def test_no_dependencies_configuration_fails(self):
+        self.assertTrue(self.run_deps("debugRuntimeClasspath\nNo dependencies\n"))
+
+    def test_report_without_dependency_lines_fails(self):
+        self.assertTrue(self.run_deps("something unexpected\n"))
+
+    def test_no_report_given_fails(self):
+        report = pc.Report()
+        pc.check_deps(pc.Policy.load(POLICY), report, [])
+        self.assertTrue(report.errors)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
