@@ -4,7 +4,7 @@
 - **Author:** Lead developer agent (Claude)
 - **Baseline:** `main` @ `1063863` ("upgrade version and translations", HeliBoard 4.3-beta2, versionCode 4301), forked from `HeliBorg/HeliBoard`
 - **Scope:** architecture, typing engine, multilingual support, licensing, privacy, dependencies, build system, fitness for the NovaBoard goal (iOS-style keyboard with a glass material, Galaxy S24, fully offline)
-- **Method:** static reading of the source tree, manifest and build files. **Nothing was built or run.** The Android SDK can't be downloaded in the authoring environment, and GitHub Actions isn't enabled on the fork yet. Build and test results will come from CI (PR #1).
+- **Method:** static reading of the source tree, manifest and build files, plus the first CI runs on GitHub Actions (PR #1). Green run [47684254810](https://github.com/badr375/NovaBoard/actions/runs/47684254810): 188 unit tests pass; the debug APK builds; privacy gates pass on sources, the resolved dependencies (857 lines) and the merged APK manifest. Nothing has been run on a device yet.
 
 Issue IDs `N01`–`N16` refer to the drafts in [`docs/issues/`](../issues/). They become GitHub issues once Issues is enabled on the repository.
 
@@ -45,7 +45,7 @@ Code size: ~34.7k lines Kotlin, ~32.9k Java, ~33k C/C++. Package names are still
 - **Gesture (glide) typing:** needs the **closed-source** Google `libjni_latinime` ("swypelibs"). The user supplies it by importing the file. `JniUtils.java` checks it against a known per-ABI SHA-256 and then calls `System.load`. The `nouserlib` build type disables this. Policy decision needed (N06).
 - **Learning:** user-history dictionaries are stored on device; incognito mode is respected (including by gesture data gathering).
 - **Tests:** 17 JVM test files (Robolectric). `BinaryDictionary` is **shadowed**, so the native engine isn't exercised in JVM tests. The `runTests` build type skips a few tests known to fail and one network test (`XLinkTest`, which contacts Codeberg). There are no instrumented tests (N11).
-- **The unit tests didn't run on this baseline.** CI (PR #1) found three problems: AGP 9 no longer creates the `testRunTestsUnitTest` task by default; `InputTest.kt` didn't compile after `mainKeyboardView` became nullable upstream; and Robolectric needs JDK 21 for SDK 36. PR #1 fixes all three without touching app code.
+- **The unit tests didn't run on this baseline.** CI (PR #1) found these problems: AGP 9 no longer creates the `testRunTestsUnitTest` task by default; `InputTest.kt` didn't compile after `mainKeyboardView` became nullable upstream; and Robolectric needs JDK 21 for SDK 36. Once those were fixed, the suite **hung forever**: the crash handler in `DebugFlags.kt` calls `defaultUncaughtExceptionHandler!!`, which is null in JVM tests, and the resulting NPE killed a coroutine worker so `App.onCreate`'s `runBlocking { jobs.joinAll() }` never returned. PR #1 fixes all four; the only app-code change is a null-safe call in that crash handler (no change on devices).
 
 ## 4. Multilingual support
 

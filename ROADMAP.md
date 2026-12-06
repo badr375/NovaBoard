@@ -14,8 +14,8 @@ Get the fork ready for a team of agents.
 
 - [x] Foundation audit: [`docs/audit/2026-12-foundation-audit.md`](docs/audit/2026-12-foundation-audit.md)
 - [x] AGENTS.md, ROADMAP.md, issue drafts (this PR)
-- [x] CI: build, unit tests, privacy gates (PR #1)
-- [ ] Owner enables **Issues** and **Actions** on the repository; issue drafts filed
+- [x] CI: build, unit tests, privacy gates (PR #1, green: 188 tests pass, no network permission in the built APK)
+- [ ] Owner enables **Issues** on the repository; issue drafts filed (Actions already runs)
 - [ ] PM confirms labels, priorities and the decisions in N01, N06, N15, N16
 
 **Exit:** CI green on `main`; issues filed; decisions recorded.
