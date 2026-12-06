@@ -41,6 +41,7 @@ class Policy:
     forbidden_source: dict[str, re.Pattern]
     source_roots: list[str]
     source_extensions: tuple[str, ...]
+    application_ids: set[str] = field(default_factory=set)
 
     @staticmethod
     def load(path: Path) -> "Policy":
@@ -53,6 +54,7 @@ class Policy:
             forbidden_source={k: re.compile(v) for k, v in data["forbidden_source_patterns"].items()},
             source_roots=data["source_roots"],
             source_extensions=tuple(data["source_extensions"]),
+            application_ids=set(data.get("application_ids", [])),
         )
 
     def permission_problem(self, perm: str) -> str | None:
@@ -183,6 +185,14 @@ def analyze_aapt_output(output: str) -> tuple[list[str], list[str]]:
     return perms, problems
 
 
+def apk_package(output: str) -> str | None:
+    """The package name from the `package: <name>` line of `aapt2 dump permissions`."""
+    for line in output.splitlines():
+        if line.startswith("package:"):
+            return line.split(":", 1)[1].strip() or None
+    return None
+
+
 def find_aapt2() -> str | None:
     if found := shutil.which("aapt2"):
         return found
@@ -208,6 +218,11 @@ def check_apks(policy: Policy, report: Report, apks: list[str]) -> None:
             report.error(f"aapt2 failed on {apk}: {out.stderr.strip()[:300]}")
             continue
         perms, problems = analyze_aapt_output(out.stdout)
+        package = apk_package(out.stdout)
+        if package not in policy.application_ids:
+            # NovaBoard must never install as (and update or replace) another app, e.g. HeliBoard (N01)
+            problems.append(f"package {package} is not one of NovaBoard's application IDs "
+                            f"({', '.join(sorted(policy.application_ids)) or 'none in policy'})")
         for problem in problems:
             report.error(f"{os.path.basename(apk)}: {problem}")
         for perm in perms:

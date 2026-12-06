@@ -8,7 +8,7 @@
 |---|---|---|
 | `source` | `app/src/*/AndroidManifest.xml`; all Gradle build files; Java/Kotlin/C/C++ under `app/src/main` | a permission is forbidden or isn't justified in `policy.json`; a build file names a telemetry, analytics, crash-reporting or HTTP library; source uses networking APIs (`java.net` sockets/URLs, `openConnection()`, WebView, DownloadManager, OkHttp/Retrofit/Ktor/Volley, native `<sys/socket.h>`/`<netdb.h>`/curl), or share/e-mail intents |
 | `deps` | `gradlew :app:dependencies` output for the debug, release and nouserlib runtime classpaths | a resolved (including transitive) dependency matches a forbidden group; the report is empty, says "No dependencies", or has no dependency lines (**fails closed**) |
-| `apk` | the merged manifest of the built debug and release APKs, via `aapt2 dump permissions` | a permission is forbidden or unjustified (this includes permissions added by libraries); the output has no `package:` line, has an unrecognised permission line, or lists no permissions at all (**fails closed**) |
+| `apk` | the merged manifest of the built debug and release APKs, via `aapt2 dump permissions` | a permission is forbidden or unjustified (this includes permissions added by libraries); the output has no `package:` line, has an unrecognised permission line, or lists no permissions at all (**fails closed**); the package isn't one of NovaBoard's `application_ids` (so it can never install over another app) |
 
 `scripts/test_privacy_check.py` proves each failure case is actually caught. It runs before the gate in CI.
 

@@ -1,5 +1,9 @@
 {
   "_comment": "NovaBoard privacy gate. Changing this file needs a PR reviewed by the security reviewer (see AGENTS.md). Every permission must be justified in 'allowed_permissions'.",
+  "application_ids": [
+    "io.github.badr375.novaboard",
+    "io.github.badr375.novaboard.debug"
+  ],
   "allowed_permissions": {
     "android.permission.READ_USER_DICTIONARY": "Android personal dictionary words used as suggestions (local only).",
     "android.permission.WRITE_USER_DICTIONARY": "Add words to the Android personal dictionary (local only).",
