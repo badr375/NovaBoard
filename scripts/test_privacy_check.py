@@ -170,5 +170,50 @@ class DependencyFailClosedTests(unittest.TestCase):
         self.assertTrue(report.errors)
 
 
+class BackupTests(unittest.TestCase):
+    DOMAINS = ["root", "file", "database", "sharedpref", "external",
+               "device_root", "device_file", "device_database", "device_sharedpref"]
+
+    def run_backup(self, allow="false", extraction=True, full=True, drop_domain=None, drop_section=None):
+        tmp = tempfile.TemporaryDirectory()
+        root = Path(tmp.name)
+        main = root / "app/src/main"
+        (main / "res/xml").mkdir(parents=True)
+        attrs = f'android:allowBackup="{allow}"'
+        if extraction:
+            attrs += ' android:dataExtractionRules="@xml/rules"'
+        if full:
+            attrs += ' android:fullBackupContent="@xml/full"'
+        (main / "AndroidManifest.xml").write_text(
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+            f'<application {attrs}/></manifest>')
+        excludes = "".join(f'<exclude domain="{d}" path="." />' for d in self.DOMAINS if d != drop_domain)
+        sections = "".join(f"<{sec}>{excludes}</{sec}>" for sec in ("cloud-backup", "device-transfer") if sec != drop_section)
+        (main / "res/xml/rules.xml").write_text(f"<data-extraction-rules>{sections}</data-extraction-rules>")
+        (main / "res/xml/full.xml").write_text(f"<full-backup-content>{excludes}</full-backup-content>")
+        report = pc.Report()
+        pc.check_backup(pc.Policy.load(POLICY), report, root)
+        tmp.cleanup()
+        return report.errors
+
+    def test_fully_disabled_passes(self):
+        self.assertEqual(self.run_backup(), [])
+
+    def test_allow_backup_true_fails(self):
+        self.assertTrue(any("allowBackup" in e for e in self.run_backup(allow="true")))
+
+    def test_missing_extraction_rules_fails(self):
+        self.assertTrue(any("dataExtractionRules" in e for e in self.run_backup(extraction=False)))
+
+    def test_missing_full_backup_content_fails(self):
+        self.assertTrue(any("fullBackupContent" in e for e in self.run_backup(full=False)))
+
+    def test_missing_device_transfer_section_fails(self):
+        self.assertTrue(any("device-transfer" in e for e in self.run_backup(drop_section="device-transfer")))
+
+    def test_domain_not_excluded_fails(self):
+        self.assertTrue(any("device_database" in e for e in self.run_backup(drop_domain="device_database")))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

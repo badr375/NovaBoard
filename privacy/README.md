@@ -6,7 +6,7 @@
 
 | Mode | Checks | Fails when |
 |---|---|---|
-| `source` | `app/src/*/AndroidManifest.xml`; all Gradle build files; Java/Kotlin/C/C++ under `app/src/main` | a permission is forbidden or isn't justified in `policy.json`; a build file names a telemetry, analytics, crash-reporting or HTTP library; source uses networking APIs (`java.net` sockets/URLs, `openConnection()`, WebView, DownloadManager, OkHttp/Retrofit/Ktor/Volley, native `<sys/socket.h>`/`<netdb.h>`/curl) |
+| `source` | `app/src/*/AndroidManifest.xml` (permissions, backup settings); all Gradle build files; Java/Kotlin/C/C++ under `app/src/main` | a permission is forbidden or isn't justified in `policy.json`; a build file names a telemetry, analytics, crash-reporting or HTTP library; source uses networking APIs (`java.net` sockets/URLs, `openConnection()`, WebView, DownloadManager, OkHttp/Retrofit/Ktor/Volley, native `<sys/socket.h>`/`<netdb.h>`/curl) |
 | `deps` | `gradlew :app:dependencies` output for the debug, release and nouserlib runtime classpaths | a resolved (including transitive) dependency matches a forbidden group; the report is empty, says "No dependencies", or has no dependency lines (**fails closed**) |
 | `apk` | the merged manifest of the built debug and release APKs, via `aapt2 dump permissions` | a permission is forbidden or unjustified (this includes permissions added by libraries); the output has no `package:` line, has an unrecognised permission line, or lists no permissions at all (**fails closed**) |
 
@@ -19,7 +19,7 @@ Android enforces `INTERNET` in the kernel: an app without it can't open network 
 ## Known limitations (what the gate does **not** prove)
 
 1. **Other apps can carry data out.** An app without `INTERNET` can still pass data to another app: share or view intents (`ACTION_SEND`, `ACTION_VIEW` to a browser URL), content providers, exported services and broadcasts, the clipboard, or files the user saves to shared storage. The gate doesn't check intents or IPC. These need code review (AGENTS.md §6 privacy note). Example: the gesture-data e-mail share (N03).
-2. **System backup and device transfer** move app data without any permission. That's covered by N02, which adds a check on the backup settings.
+2. **System backup and device transfer** move app data without any permission. The `source` mode now requires `allowBackup="false"` and rule files that exclude every storage domain from cloud backup and device transfer (N02). It checks the source manifest, not the merged APK manifest, and can't prove what a particular phone's backup tool actually honours (Samsung Smart Switch included); test that by hand on the S24.
 3. **Logs and crash reports.** Logcat, the in-app log buffer and crash-report files are local, but they can leak typed text through exports and bug reports. That's covered by N04, which adds a logging check.
 4. **Static text scan.** The source scan matches patterns: reflection (`Class.forName("java.net.Socket")`), string-built class names, dynamic code loading (`DexClassLoader`, `System.load` of a user-supplied `.so`, see N06) and obfuscated code can avoid it. Native code is only checked for its `#include`s.
 5. **Prebuilt binaries.** `.so` and `.jar` files in the source tree or inside dependencies aren't inspected. The kernel-level `INTERNET` enforcement still applies to them.

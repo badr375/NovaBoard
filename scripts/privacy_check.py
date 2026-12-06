@@ -41,6 +41,7 @@ class Policy:
     forbidden_source: dict[str, re.Pattern]
     source_roots: list[str]
     source_extensions: tuple[str, ...]
+    backup: dict
 
     @staticmethod
     def load(path: Path) -> "Policy":
@@ -53,6 +54,7 @@ class Policy:
             forbidden_source={k: re.compile(v) for k, v in data["forbidden_source_patterns"].items()},
             source_roots=data["source_roots"],
             source_extensions=tuple(data["source_extensions"]),
+            backup=data["backup"],
         )
 
     def permission_problem(self, perm: str) -> str | None:
@@ -109,6 +111,55 @@ def check_manifests(policy: Policy, report: Report, root: Path) -> None:
             if problem:
                 report.error(f"{m.relative_to(root)}: {problem}")
         report.note(f"{m.relative_to(root)} declares {len(perms)} allowed permission(s)")
+
+
+def _resource_xml(root: Path, manifest: Path, ref: str | None) -> Path | None:
+    if not ref or not ref.startswith("@xml/"):
+        return None
+    return manifest.parent / "res" / "xml" / (ref[len("@xml/"):] + ".xml")
+
+
+def _excluded_domains(element) -> set[str]:
+    return {e.get("domain") for e in element.iter("exclude") if e.get("path") == "."}
+
+
+def check_backup(policy: Policy, report: Report, root: Path) -> None:
+    """N02: allowBackup must be false, and both backup rule files must exclude every domain
+    (Android 12+ ignores allowBackup for device-to-device transfer)."""
+    manifest = root / policy.backup["manifest"]
+    required = set(policy.backup["required_excluded_domains"])
+    try:
+        app = ET.parse(manifest).getroot().find("application")
+    except (OSError, ET.ParseError) as e:
+        report.error(f"cannot read {manifest}: {e}")
+        return
+    if app is None:
+        report.error(f"{manifest.name}: no <application> element")
+        return
+    if app.get(f"{ANDROID_NS}allowBackup") != "false":
+        report.error(f"{manifest.name}: android:allowBackup must be \"false\" (N02)")
+    for attr, sections in (("dataExtractionRules", ("cloud-backup", "device-transfer")),
+                           ("fullBackupContent", (None,))):
+        xml = _resource_xml(root, manifest, app.get(f"{ANDROID_NS}{attr}"))
+        if xml is None or not xml.is_file():
+            report.error(f"{manifest.name}: android:{attr} must point to an @xml rules file that excludes all data (N02)")
+            continue
+        try:
+            rules = ET.parse(xml).getroot()
+        except ET.ParseError as e:
+            report.error(f"{xml.name}: {e}")
+            continue
+        if rules.findall(".//include"):
+            report.error(f"{xml.name}: <include> rules are not allowed; nothing may be backed up (N02)")
+        for section in sections:
+            element = rules if section is None else rules.find(section)
+            if element is None:
+                report.error(f"{xml.name}: missing <{section}> section (N02)")
+                continue
+            missing = required - _excluded_domains(element)
+            if missing:
+                report.error(f"{xml.name}: <{section or rules.tag}> doesn't exclude domain(s) {sorted(missing)} (N02)")
+    report.note("system backup and device transfer are disabled for all storage domains")
 
 
 def strip_line_comment(line: str) -> str:
@@ -262,6 +313,7 @@ def main(argv: list[str]) -> int:
     report = Report()
     if args.mode == "source":
         check_manifests(policy, report, root)
+        check_backup(policy, report, root)
         check_build_files(policy, report, root)
         check_sources(policy, report, root)
     elif args.mode == "apk":
