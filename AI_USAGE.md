@@ -1,3 +1,5 @@
+> **NovaBoard note:** this file is inherited unchanged from HeliBoard and describes contributing *to HeliBorg/HeliBoard*. It doesn't govern NovaBoard; NovaBoard's contribution rules are in [AGENTS.md](AGENTS.md).
+
 # AI / LLM Usage
 
 AI / LLM usage for code and communication is not completely prohibited, but please don't.
