@@ -58,7 +58,9 @@ $stackTrace
 Last log:
 ${Log.getLog(100).joinToString("\n")}
 """)
-        defaultUncaughtExceptionHandler!!.uncaughtException(t, e)
+        // On Android a default handler always exists. Without one (JVM unit tests) the old `!!` threw an NPE out of
+        // the handler, which killed the coroutine worker before its job completed and hung App.onCreate's runBlocking.
+        defaultUncaughtExceptionHandler?.uncaughtException(t, e) ?: e.printStackTrace()
     }
 
     private fun writeCrashReportToFile(text: String) {
