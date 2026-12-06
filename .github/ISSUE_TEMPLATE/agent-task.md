@@ -1,6 +1,6 @@
 ---
 name: NovaBoard task
-about: A unit of work for a NovaBoard agent or the PM (see AGENTS.md)
+about: A unit of work for a NovaBoard agent (see AGENTS.md)
 labels: []
 ---
 ## Context
@@ -12,4 +12,4 @@ labels: []
 - [ ]
 
 ## Owner
-<!-- agent:lead-dev / agent:design / agent:review / agent:pm; add a priority label P0/P1/P2 and decision-needed if the PM must choose -->
+<!-- agent:lead-dev / agent:design / agent:review / agent:pm; add a priority label P0/P1/P2 and decision-needed if the human owner must choose -->

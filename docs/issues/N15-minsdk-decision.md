@@ -13,5 +13,8 @@ minSdk is 21. Several dependencies are held back because newer versions need 23.
 ## Recommendation (lead dev)
 Decide after the N13 spike. Leaning towards option 2 (29), since NovaBoard targets modern devices.
 
+## Proposed decision (independent reviewer, 2026-12-06), pending owner confirmation
+**Provisional minSdk 31** (option 3): one rendering path with `RenderEffect` and cross-window blur; AGSL feature-detected for API 31–32. Confirm after the N13 spike. Raising minSdk is its own PR, after the P0 privacy fixes.
+
 ## Acceptance
 `Decision:` recorded; follow-up implementation issue filed.

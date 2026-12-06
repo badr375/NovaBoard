@@ -9,4 +9,4 @@ labels: [agent:review, area:privacy, P1]
 - Fixes for N02–N05 as they land.
 
 ## Output
-A review comment per area, with severity; separate issues for anything new. For sensitive findings, ask the PM for a private channel first.
+A review comment per area, with severity; separate issues for anything new. For sensitive findings, ask the owner for a private channel first.

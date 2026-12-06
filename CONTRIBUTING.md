@@ -1,3 +1,5 @@
+> **NovaBoard note:** this file is inherited unchanged from HeliBoard and describes contributing *to HeliBorg/HeliBoard*. It doesn't govern NovaBoard; NovaBoard's contribution rules are in [AGENTS.md](AGENTS.md).
+
 # NOTICE
 
 **Currently it's not possible to open PRs. This is because I want to deal with existing PRs before migrating to Codeberg (https://github.com/HeliBorg/HeliBoard/issues/378), and this doesn't work for me while new PRs are coming in.**

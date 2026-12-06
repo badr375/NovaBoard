@@ -13,5 +13,8 @@ Glide typing needs Google's closed-source `libjni_latinime`. The user imports it
 ## Recommendation (lead dev)
 Option 1 for releases now, with option 3 as a follow-up. Glide typing isn't core to an iOS-style keyboard, and the privacy promise is.
 
+## Proposed decision (independent reviewer, 2026-12-06), pending owner confirmation
+**No closed-source glide library** (option 1): NovaBoard builds don't load a user-supplied library. Research open-source gesture-typing alternatives as a separate issue (option 3).
+
 ## Acceptance
-PM records `Decision:`; lead dev implements it in the build config (N08).
+Owner records `Decision:`; lead dev implements it in the build config (N08).

@@ -1,6 +1,6 @@
 # NovaBoard roadmap
 
-Owner: project manager (Youness). Kept current by the PM; agents propose changes by PR.
+Maintained by the project manager (Youness, AI agent) through PRs. Only the human project owner approves changes and confirms decisions (AGENTS.md §2).
 Issue IDs `N01`… are the drafts in [`docs/issues/`](docs/issues/); they'll be replaced with GitHub issue numbers once filed.
 
 **Goal:** an iOS-style Android keyboard with a convincing glass material, excellent typing accuracy, instant response, full offline privacy and low battery use on a Galaxy S24.
@@ -16,7 +16,7 @@ Get the fork ready for a team of agents.
 - [x] AGENTS.md, ROADMAP.md, issue drafts (this PR)
 - [x] CI: build, unit tests, privacy gates (PR #1, green: 188 tests pass, no network permission in the built APK)
 - [ ] Owner enables **Issues** on the repository; issue drafts filed (Actions already runs)
-- [ ] PM confirms labels, priorities and the decisions in N01, N06, N15, N16
+- [ ] Owner confirms the proposed decisions: N01 `io.github.badr375.novaboard` + original icon; N06 no closed-source glide library; N15 provisional minSdk 31; N16 monthly upstream sync + urgent security fixes
 
 **Exit:** CI green on `main`; issues filed; decisions recorded.
 
@@ -49,9 +49,9 @@ Numbers that every later change is judged against.
 ## M3: Design and feasibility *(design agent + lead dev)*
 - N12 iOS-inspired design spec with IP guardrails: key geometry, typography, colours, popups, suggestion bar, haptics, sounds; light and dark; all layouts and modes
 - N13 Glass-material spike on the S24: cross-window blur, `RenderEffect`, AGSL shaders; GPU and battery cost; fallbacks for power saving and reduce-transparency
-- Interactive prototypes reviewed by the PM
+- Interactive prototypes reviewed by the PM; approved by the owner
 
-**Exit:** PM approves spec and spike → M4 may start.
+**Exit:** owner approves spec and spike → M4 may start.
 
 ## M4: Visual redesign *(not started; blocked on M3)*
 - New theme and rendering path behind a setting (the old themes stay available until parity)

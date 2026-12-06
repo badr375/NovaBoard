@@ -13,12 +13,12 @@ The script skips titles that already exist and prints `N01 -> #n` mappings. Afte
 
 | ID | Title | Owner | Priority |
 |---|---|---|---|
-| N01 | Rebrand fork identity | lead-dev | P1, decision |
+| N01 | Rebrand fork identity | lead-dev | P1, decision (proposed: `io.github.badr375.novaboard`, original icon) |
 | N02 | Stop cloud backup and device transfer of typing data | lead-dev | **P0** |
 | N03 | Remove gesture-data gathering | lead-dev | **P0** |
 | N04 | Never log typed text; CI check | lead-dev | **P0** |
 | N05 | Narrow contacts access and package visibility | lead-dev | P1, decision |
-| N06 | Policy for the closed-source glide library | PM | P1, decision |
+| N06 | Policy for the closed-source glide library | PM → owner | P1, decision (proposed: none) |
 | N07 | Supply chain: JitPack, dependency verification, update bot | lead-dev | P1 |
 | N08 | Galaxy S24 release build | lead-dev | P1 |
 | N09 | S24 performance and battery baseline | lead-dev | P1 |
@@ -27,5 +27,5 @@ The script skips titles that already exist and prints `N01 -> #n` mappings. Afte
 | N12 | iOS-inspired design spec (original assets) | design | P1 |
 | N13 | Glass-material feasibility spike | lead-dev + design | P1 |
 | N14 | Independent security and privacy review | reviewer | P1 |
-| N15 | minSdk decision | PM | P2, decision |
-| N16 | Upstream sync policy | PM | P2, decision |
+| N15 | minSdk decision | PM → owner | P2, decision (proposed: 31, provisional) |
+| N16 | Upstream sync policy | PM → owner | P2, decision (proposed: monthly + urgent security) |

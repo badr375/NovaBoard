@@ -62,7 +62,7 @@ Code size: ~34.7k lines Kotlin, ~32.9k Java, ~33k C/C++. Package names are still
 - Consequences for NovaBoard: the fork **must stay GPL-3.0-only**, keep copyright and licence notices, and publish complete corresponding source for any distributed APK. New files should carry `SPDX-License-Identifier: GPL-3.0-only`.
 - Gaps: the licences and provenance of the 18 bundled `.dict` files and of `bn-khipro.mim` aren't documented in-repo. Add a `THIRD_PARTY.md` (part of N01).
 - **Apple design IP (important for the redesign):** we can make an *iOS-inspired* look, but we must not ship Apple's assets or marks. That means no SF Pro/SF Compact fonts (licensed for Apple platforms only), no SF Symbols, no Apple Color Emoji, no recorded Apple key-click sounds, no traced screenshots, and no "Apple", "iOS" or "Liquid Glass" in the app name, icon or store listing. All assets must be original or under a compatible licence. This isn't legal advice; get a qualified opinion before any public release. Guardrails are in AGENTS.md and N12.
-- Upstream's `AI_USAGE.md` forbids AI-generated issues and PRs **in the upstream project**. NovaBoard is a separate fork with its own rules (AGENTS.md). Our agents **must never open issues or PRs against `HeliBorg/HeliBoard`**.
+- The root `CONTRIBUTING.md` and `AI_USAGE.md` are HeliBoard's rules for contributing **to HeliBoard**. NovaBoard's contribution rules are separate and live in AGENTS.md. NovaBoard work is never sent to `HeliBorg/HeliBoard`.
 
 ## 6. Privacy
 

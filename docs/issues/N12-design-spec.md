@@ -13,7 +13,7 @@ NovaBoard's look must feel faithfully iOS-like while using only original assets.
 - Motion and haptics: timings in ms, easing; haptic patterns for the S24 (key, delete-repeat, space-cursor).
 - Sounds: original recordings or none (no Apple recordings).
 - Non-Latin layouts (RTL, CJK/Korean, Indic) and accessibility (contrast ≥ 4.5:1; reduce-transparency and power-saving behaviour).
-- An **IP checklist**, signed off per asset (AGENTS.md §3.6).
+- An **IP checklist**, signed off per asset (AGENTS.md §4.6).
 
 ## Acceptance
-PM approval recorded with `Decision:`. Implementation doesn't start before this (and N13).
+Owner approval recorded with `Decision:`. Implementation doesn't start before this (and N13).
