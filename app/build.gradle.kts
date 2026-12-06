@@ -1,3 +1,4 @@
+import java.time.Duration
 import com.android.build.api.variant.ApplicationVariant
 
 plugins {
@@ -112,6 +113,20 @@ android {
     namespace = "helium314.keyboard.latin"
     lint {
         abortOnError = true
+    }
+}
+
+// NovaBoard CI: name each test as it runs (to find hangs), show stderr, cap the task's runtime,
+// and skip XLinkTest, which checks upstream web links over the network (not used offline).
+tasks.withType<Test>().configureEach {
+    testLogging {
+        // standard_error surfaces exceptions printed by background threads (e.g. coroutine crashes), see N11
+        events("started", "passed", "skipped", "failed", "standard_error")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    timeout.set(Duration.ofMinutes(20))
+    if (name == "testRunTestsUnitTest") {
+        filter { excludeTestsMatching("helium314.keyboard.XLinkTest") }
     }
 }
 

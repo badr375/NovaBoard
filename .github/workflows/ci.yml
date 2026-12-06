@@ -1,0 +1,104 @@
+name: CI
+
+# Build, unit tests and privacy gates for every pull request and for main.
+# Third-party actions are pinned to full commit SHAs (supply-chain hygiene);
+# the comment after each SHA is the release it corresponds to.
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  privacy-source:
+    name: Privacy gate (source)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Self-test the privacy checker
+        run: python3 -I scripts/test_privacy_check.py
+      - name: Check manifests, build files and sources
+        run: python3 -I scripts/privacy_check.py source
+
+  wrapper-validation:
+    name: Gradle wrapper validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+  build-test:
+    name: Build, unit tests, APK privacy gates
+    needs: [ privacy-source, wrapper-validation ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21 (Robolectric needs Java 21 for Android SDK 36)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # only main writes the cache, so PR branches cannot poison it
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Unit tests
+        run: |
+          # diagnostics: if tests still run after 10 minutes, print thread dumps of the test JVMs
+          ( sleep 600; for p in $(pgrep -f GradleWorkerMain); do echo "::group::thread dump $p"; "$JAVA_HOME/bin/jcmd" "$p" Thread.print || true; echo "::endgroup::"; done ) &
+          ./gradlew --no-daemon testRunTestsUnitTest
+
+      - name: Build debug and release APKs
+        # release is built unsigned here; it's the variant users install, so it gets the same checks
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Resolved dependencies (every APK variant)
+        run: |
+          for v in debug release nouserlib; do
+            ./gradlew --no-daemon -q :app:dependencies --configuration ${v}RuntimeClasspath > deps-${v}.txt
+          done
+
+      - name: Privacy gate (resolved dependencies)
+        run: python3 -I scripts/privacy_check.py deps deps-debug.txt deps-release.txt deps-nouserlib.txt
+
+      - name: Privacy gate (merged APK manifests)
+        run: python3 -I scripts/privacy_check.py apk app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: novaboard-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            */build/reports
+            */build/test-results
+            deps-*.txt
+          retention-days: 14
