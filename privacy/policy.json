@@ -75,5 +75,48 @@
     ".cpp",
     ".h",
     ".hpp"
-  ]
+  ],
+  "log_privacy": {
+    "_comment": "Names that hold typed text, suggestions or contact/app names. A log call may use their length, never their content (N04).",
+    "sensitive_identifiers": [
+      "word",
+      "words",
+      "text",
+      "typedWord",
+      "chosenWord",
+      "consideredWord",
+      "rejectedSuggestion",
+      "suggestion",
+      "suggestions",
+      "ngramContext",
+      "splitText",
+      "appLabel",
+      "contactName",
+      "lastComposedWord",
+      "committedWord",
+      "pseudoTypedWordInfo",
+      "typedWordInfo",
+      "mWord",
+      "mTypedWord",
+      "mCommittedWord",
+      "selection",
+      "selectedText",
+      "textBeforeCursor",
+      "textAfterCursor",
+      "composingText",
+      "applicationSpecifiedCompletions",
+      "getTypedWord",
+      "getTextBeforeCursor",
+      "getTextAfterCursor",
+      "getSelectedText",
+      "getOutputText",
+      "getWord"
+    ],
+    "native_debug_flags": {
+      "app/src/main/jni/Android.mk": [
+        "FLAG_DBG ?= false",
+        "FLAG_DO_PROFILE ?= false"
+      ]
+    }
+  }
 }

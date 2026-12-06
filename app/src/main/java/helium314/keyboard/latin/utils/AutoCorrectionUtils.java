@@ -34,7 +34,7 @@ public final class AutoCorrectionUtils {
             final float normalizedScore = BinaryDictionaryUtils.calcNormalizedScore(
                     consideredWord, suggestion.getWord(), autoCorrectionSuggestionScore);
             if (DebugFlags.DEBUG_ENABLED) {
-                Log.d(TAG, "Normalized " + consideredWord + "," + suggestion + ","
+                Log.d(TAG, "Normalized score: "
                         + autoCorrectionSuggestionScore + ", " + normalizedScore
                         + " (" + threshold + ")");
             }
