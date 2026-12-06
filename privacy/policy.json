@@ -1,0 +1,78 @@
+{
+  "_comment": "NovaBoard privacy gate. Changing this file needs a PR reviewed by the security reviewer (see AGENTS.md). Every permission must be justified in 'allowed_permissions'.",
+  "allowed_permissions": {
+    "android.permission.READ_USER_DICTIONARY": "Android personal dictionary words used as suggestions (local only).",
+    "android.permission.WRITE_USER_DICTIONARY": "Add words to the Android personal dictionary (local only).",
+    "android.permission.RECEIVE_BOOT_COMPLETED": "Re-register the IME state and dictionaries after reboot.",
+    "android.permission.VIBRATE": "Key-press haptics.",
+    "android.permission.READ_CONTACTS": "Optional contact-name suggestions; runtime permission, off by default. Under review, see the privacy issue on contacts."
+  },
+  "allowed_permission_patterns": {
+    "^[a-z0-9_.]+\\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$": "Added by androidx.core to protect non-exported dynamic receivers; signature-level, never granted to other apps."
+  },
+  "forbidden_permissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.ACCESS_WIFI_STATE",
+    "android.permission.CHANGE_NETWORK_STATE",
+    "android.permission.CHANGE_WIFI_STATE",
+    "android.permission.NEARBY_WIFI_DEVICES",
+    "android.permission.BLUETOOTH",
+    "android.permission.BLUETOOTH_CONNECT",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.CAMERA",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.READ_PHONE_STATE",
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.PACKAGE_USAGE_STATS",
+    "android.permission.READ_CLIPBOARD_IN_BACKGROUND",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "com.google.android.gms.permission.AD_ID"
+  ],
+  "forbidden_dependency_patterns": [
+    "com\\.google\\.firebase",
+    "com\\.google\\.android\\.gms",
+    "com\\.crashlytics",
+    "io\\.sentry",
+    "ch\\.acra",
+    "com\\.bugsnag",
+    "com\\.microsoft\\.appcenter",
+    "com\\.mixpanel",
+    "com\\.amplitude",
+    "com\\.segment",
+    "com\\.datadoghq",
+    "com\\.newrelic",
+    "com\\.flurry",
+    "com\\.onesignal",
+    "com\\.facebook\\.android",
+    "com\\.squareup\\.okhttp3?",
+    "com\\.squareup\\.retrofit2?",
+    "io\\.ktor",
+    "com\\.android\\.volley",
+    "org\\.apache\\.httpcomponents",
+    "io\\.grpc"
+  ],
+  "forbidden_source_patterns": {
+    "java.net networking": "\\bjava\\.net\\.(URL|HttpURLConnection|Socket|ServerSocket|DatagramSocket|InetAddress|InetSocketAddress)\\b",
+    "javax.net / TLS sockets": "\\bjavax\\.net\\.(ssl\\.)?\\w*(Socket|HttpsURLConnection)\\b",
+    "URL.openConnection": "\\.openConnection\\s*\\(",
+    "Android WebView": "\\bandroid\\.webkit\\.WebView\\b",
+    "Android DownloadManager": "\\bandroid\\.app\\.DownloadManager\\b",
+    "HTTP client libraries": "\\b(okhttp3|retrofit2|io\\.ktor|com\\.android\\.volley)\\b",
+    "Native sockets (C/C++)": "#\\s*include\\s*<(sys/socket\\.h|netinet/in\\.h|netdb\\.h|curl/curl\\.h)>",
+    "java.net wildcard import": "\\bimport\\s+java\\.net\\.\\*"
+  },
+  "source_roots": [
+    "app/src/main"
+  ],
+  "source_extensions": [
+    ".kt",
+    ".java",
+    ".c",
+    ".cc",
+    ".cpp",
+    ".h",
+    ".hpp"
+  ]
+}
