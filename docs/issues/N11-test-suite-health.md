@@ -1,0 +1,16 @@
+---
+title: "Test-suite health: skipped tests, coverage, emulator tests, lint baseline"
+labels: [agent:lead-dev, area:test, P2]
+---
+## Context
+17 JVM test files; the `runTests` variant skips several tests known to fail; `XLinkTest` needs the network; no instrumented tests; lint isn't run in CI although `abortOnError = true`. (Audit §3, §8.)
+
+## Task
+- List the skipped tests with their reasons; fix them or file issues.
+- Add a JaCoCo coverage report (informational).
+- Add a lint baseline (`lint-baseline.xml`) and run `lintDebug` in CI.
+- Prepare an emulator job (API 34, x86_64) for instrumented tests needed by N10.
+- Make `XLinkTest` opt-in so default test runs need no network.
+
+## Acceptance
+CI runs lint and reports coverage; no test needs the network by default.
