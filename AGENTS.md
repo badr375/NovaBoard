@@ -61,7 +61,7 @@ python3 -I scripts/privacy_check.py apk  app/build/outputs/apk/debug/*.apk  # me
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every PR. Adding a permission means adding it to `privacy/policy.json` **with a justification**, and the reviewer must approve it.
 
-Toolchain: JDK 17, Gradle 9.7.1 (wrapper), AGP 9.1.1, Kotlin 2.4.0, NDK 28.0.13004108, compile/target SDK 37, minSdk 21 (under review, N15).
+Toolchain: JDK 21 to run the build and Robolectric tests (app bytecode targets Java 17), Gradle 9.7.1 (wrapper), AGP 9.1.1, Kotlin 2.4.0, NDK 28.0.13004108, compile/target SDK 37, minSdk 21 (under review, N15).
 
 ## 7. Code map (where things are)
 

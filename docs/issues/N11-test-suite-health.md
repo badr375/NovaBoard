@@ -6,6 +6,7 @@ labels: [agent:lead-dev, area:test, P2]
 17 JVM test files; the `runTests` variant skips several tests known to fail; `XLinkTest` needs the network; no instrumented tests; lint isn't run in CI although `abortOnError = true`. (Audit §3, §8.)
 
 ## Task
+- Confirm the fixes from PR #1 (AGP 9 unit-test task flag, `InputTest` nullability, JDK 21) keep tests green, and record how many tests run vs. skip.
 - List the skipped tests with their reasons; fix them or file issues.
 - Add a JaCoCo coverage report (informational).
 - Add a lint baseline (`lint-baseline.xml`) and run `lintDebug` in CI.

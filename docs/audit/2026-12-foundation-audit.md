@@ -45,6 +45,7 @@ Code size: ~34.7k lines Kotlin, ~32.9k Java, ~33k C/C++. Package names are still
 - **Gesture (glide) typing:** needs the **closed-source** Google `libjni_latinime` ("swypelibs"). The user supplies it by importing the file. `JniUtils.java` checks it against a known per-ABI SHA-256 and then calls `System.load`. The `nouserlib` build type disables this. Policy decision needed (N06).
 - **Learning:** user-history dictionaries are stored on device; incognito mode is respected (including by gesture data gathering).
 - **Tests:** 17 JVM test files (Robolectric). `BinaryDictionary` is **shadowed**, so the native engine isn't exercised in JVM tests. The `runTests` build type skips a few tests known to fail and one network test (`XLinkTest`, which contacts Codeberg). There are no instrumented tests (N11).
+- **The unit tests didn't run on this baseline.** CI (PR #1) found three problems: AGP 9 no longer creates the `testRunTestsUnitTest` task by default; `InputTest.kt` didn't compile after `mainKeyboardView` became nullable upstream; and Robolectric needs JDK 21 for SDK 36. PR #1 fixes all three without touching app code.
 
 ## 4. Multilingual support
 
@@ -92,7 +93,7 @@ Findings:
 
 ## 8. Build system
 
-- Gradle 9.7.1 wrapper, AGP 9.1.1, Kotlin 2.4.0, JDK 17 target, compileSdk/targetSdk 37, **minSdk 21**, NDK 28.0.13004108, ndk-build.
+- Gradle 9.7.1 wrapper, AGP 9.1.1, Kotlin 2.4.0, Java 17 bytecode target (JDK 21 needed to run the tests: Robolectric with SDK 36), compileSdk/targetSdk 37, **minSdk 21**, NDK 28.0.13004108, ndk-build.
 - Build types: `release`, `nouserlib`, `debug` (minified, `.debug` suffix), `runTests` (CI), `debugNoMinify`.
 - `isShrinkResources = false`; the APK ships 4 ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`). A Galaxy S24 only needs `arm64-v8a`, and an S24-targeted release could be much smaller (N08).
 - `applicationId` is still `helium314.keyboard`. That clashes with an installed HeliBoard and with its update channels (N01).
